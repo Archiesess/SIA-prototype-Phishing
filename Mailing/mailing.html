@@ -1,213 +1,100 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>PhishDefense — Target Organization Mailing</title>
-  <link rel="stylesheet" href="Mailing.css" />
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PhishDefense Campaign Orchestrator</title>
+  <link rel="stylesheet" href="../ui.css">
+  <link rel="stylesheet" href="mailing.css">
+  <script src="mailing.js" type="module"></script>
 </head>
 <body>
-  <div class="dashboard-shell">
-    <!-- Sidebar -->
-    <aside class="sidebar">
-      <div class="sidebar-brand">
-        <div class="brand-mark" aria-hidden="true">
-          <svg viewBox="0 0 36 32" width="28" height="25" fill="none">
-            <rect x="2" y="9" width="32" height="21" rx="3.5" fill="#7c1917" />
-            <path d="M3.5 11.5L18 21.5L32.5 11.5" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
-            <path d="M18 1.5V11.5" stroke="#f3d6d5" stroke-width="2.2" stroke-linecap="round" />
-          </svg>
-        </div>
-        <div>
-          <div class="brand-name">PhishDefense</div>
-          <div class="brand-sub">CCIS Workspace</div>
-        </div>
-      </div>
-
-      <nav class="nav-list" aria-label="Dashboard Navigation">
-        <a href="#" class="nav-item">Overview</a>
-        <a href="#" class="nav-item active" aria-current="page">Mailing</a>
-        <a href="#" class="nav-item">Campaigns</a>
-        <a href="#" class="nav-item">Templates</a>
-        <a href="#" class="nav-item">Members</a>
+  <p id="guard" role="status">Checking your session…</p>
+  <div class="dashboard-shell" hidden>
+    <aside class="sidebar" id="sidebar" aria-label="Workspace navigation">
+      <button id="closeMenu" class="button secondary" type="button">Close menu</button>
+      <header class="sidebar-brand">
+        <div><div class="brand-name">PhishDefense</div><div class="brand-sub">CCIS Workspace</div></div>
+      </header>
+      <nav class="nav-list" aria-label="Workspace">
+        <a class="nav-item" href="#overview">Overview</a>
+        <a class="nav-item" href="#mailing">Mailing</a>
+        <a class="nav-item" href="#campaigns">Campaigns</a>
+        <a class="nav-item" href="#templates">Templates</a>
+        <a class="nav-item" href="#members">Members</a>
       </nav>
-
-      <div class="sidebar-footer">
-        <div class="user-name">CCIS Org Admin</div>
-        <div class="user-role">College of Computer and Information Sciences</div>
-      </div>
+      <div class="sidebar-footer"><p id="account"></p><button class="button" id="logout">Sign out</button></div>
     </aside>
-
-    <!-- Main Content -->
     <div class="main-area">
       <header class="topbar">
-        <div class="breadcrumb">
-          <span>CCIS Organizations</span>
-          <span class="sep">/</span>
-          <strong class="current">Mailing</strong>
-        </div>
-        <a href="http://localhost/PhishDefense/Confirm/confirm.html" class="btn-outline" target="_blank" rel="noopener">Preview confirm.html</a>
+        <button id="menu" class="button secondary" type="button" aria-controls="sidebar" aria-expanded="false">Menu</button>
+        <span>CCIS · Awareness training</span>
+        <button class="button secondary" id="refresh">Refresh</button>
       </header>
-
       <main class="content">
-        <section class="page-head">
-          <h1>Target Organization Mailing</h1>
-          <p>College of Computer and Information Sciences (CCIS) — Student Organization Drill Dispatch</p>
-        </section>
+        <header class="page-head">
+          <h1 id="sectionTitle" tabindex="-1">Mailing</h1>
+        </header>
+        <p id="toast" class="status" role="status"></p>
 
-        <section class="stats-grid" aria-label="Mailing Summary">
-          <article class="stat-card">
-            <div class="stat-label">Target Scope</div>
-            <div class="stat-value">CCIS</div>
-            <div class="stat-hint">Organization members</div>
-          </article>
-          <article class="stat-card">
-            <div class="stat-label">Bait Payload</div>
-            <div class="stat-value">confirm.html</div>
-            <div class="stat-hint">Ready for link announcement</div>
-          </article>
-          <article class="stat-card">
-            <div class="stat-label">Dispatch Mode</div>
-            <div class="stat-value">Auto</div>
-            <div class="stat-hint">PHPMailer SMTP</div>
-          </article>
-        </section>
-
-        <section class="grid-two">
-          <!-- Replaced "Anonymized Committee Risk Scores" card -->
-          <article class="panel auto-email-panel">
-            <div class="panel-header">
-              <h2>Auto Email</h2>
-              <p>Enter an email to automatically receive the <code>Confirm/confirm.html</code> link for CCIS organization members.</p>
-            </div>
-
-            <form id="autoEmailForm" action="mailing.php" method="POST" novalidate>
-              <div class="field">
-                <label for="targetEmail">Member / Organization Email</label>
-                <input
-                  type="email"
-                  id="targetEmail"
-                  name="email"
-                  placeholder="Enter an email"
-                  autocomplete="email"
-                  required
-                />
-              </div>
-
-              <div class="field">
-                <label for="orgName">Organization (CCIS)</label>
-                <input
-                  type="text"
-                  id="orgName"
-                  name="organization"
-                  value="College of Computer and Information Sciences"
-                  required
-                />
-              </div>
-
-              <div class="bait-meta">
-                <span>Attachment / Target Link:</span>
-                <code id="baitPathDisplay">http://localhost/PhishDefense/Confirm/confirm.html</code>
-              </div>
-
-              <p id="mailStatus" class="status-msg" role="status" aria-live="polite"></p>
-
-              <button type="submit" id="sendBtn" class="btn-crimson">Send Auto Email</button>
-            </form>
-          </article>
-
-          <!-- Right panel: CCIS Notice -->
+        <section id="overview" data-view hidden>
+          <div class="stats-grid" id="stats"></div>
+          <div class="grid-two">
+            <article class="panel"><h2>By organization</h2><div id="orgBars"></div></article>
+            <article class="panel"><h2>By campaign</h2><div id="campaignBars"></div></article>
+          </div>
           <article class="panel">
-            <div class="panel-header">
-              <h2>CCIS Member Context</h2>
-              <p>Recipients are treated as active members of a student organization under the College of Computer and Information Sciences.</p>
-            </div>
-
-            <ul class="info-list">
-              <li><strong>Audience:</strong> CCIS organization officers &amp; members</li>
-              <li><strong>Link Target:</strong> <code>Confirm/confirm.html</code> (update base URL in <code>mailing.php</code> once announced)</li>
-              <li><strong>Transport:</strong> PHPMailer via <code>mailing.php</code></li>
-            </ul>
+            <h2>Recent submissions</h2>
+            <form class="filters" id="filters">
+              <label class="field">Search<input type="search" name="search" maxlength="254"></label>
+              <label class="field">Campaign<select name="campaign_id" id="filterCampaign"></select></label>
+              <label class="field">Organization<select name="organization" id="filterOrg"></select></label>
+              <button class="button">Apply filters</button>
+              <button type="button" id="export" class="button secondary">Export CSV</button>
+            </form>
+            <div id="results"></div>
           </article>
+        </section>
+        <section id="mailing" data-view hidden>
+          <div class="grid-two">
+            <article class="panel">
+              <h2>Exercise preview</h2>
+              <label class="field">Campaign<select id="scenario"></select></label>
+              <label class="field">Preview template<select id="template"></select></label>
+              <label class="field">Participant<select id="participant"></select></label>
+              <p id="linkStatus"></p>
+              <button class="button" id="copy">Copy exercise link</button>
+              <a href="#campaigns">Manage campaigns</a>
+            </article>
+            <article class="panel email-preview">
+              <h2>Training email preview</h2>
+              <p id="recipient"></p><h3 id="subject"></h3><p id="body"></p>
+              <ul id="flags"></ul>
+              <a id="practice" target="_blank" rel="noopener">Open disclosed exercise</a>
+            </article>
+          </div>
+        </section>
+        <section id="campaigns" data-view hidden></section>
+        <section id="templates" data-view hidden></section>
+        <section id="members" data-view hidden>
+          <div class="filters">
+            <label class="field">Search roster<input type="search" id="search"></label>
+            <label class="field">Organization<select id="memberOrg"></select></label>
+          </div>
         </section>
       </main>
     </div>
   </div>
-
-  <script>
-    (() => {
-      const form = document.getElementById("autoEmailForm");
-      const emailInput = document.getElementById("targetEmail");
-      const orgInput = document.getElementById("orgName");
-      const statusMsg = document.getElementById("mailStatus");
-      const sendBtn = document.getElementById("sendBtn");
-      if (!form || !emailInput || !statusMsg || !sendBtn) return;
-
-      const setStatus = (message, type = "") => {
-        statusMsg.textContent = message;
-        statusMsg.className = "status-msg";
-        if (type) statusMsg.classList.add(type);
-      };
-
-      form.addEventListener("submit", async (event) => {
-        event.preventDefault();
-        event.stopImmediatePropagation();
-
-        const email = emailInput.value.trim();
-        const organization =
-          (orgInput ? orgInput.value.trim() : "") ||
-          "College of Computer and Information Sciences";
-
-        if (!email) {
-          setStatus("Please enter an email address.", "is-error");
-          emailInput.focus();
-          return;
-        }
-
-        sendBtn.disabled = true;
-        setStatus("Sending auto email with confirm.html link...");
-
-        try {
-          const response = await fetch(form.getAttribute("action") || "mailing.php", {
-            method: "POST",
-            credentials: "same-origin",
-            headers: {
-              "Content-Type": "application/json",
-              "Accept": "application/json"
-            },
-            body: JSON.stringify({
-              email,
-              organization,
-              baitFile: "Confirm/confirm.html"
-            })
-          });
-
-          const rawText = await response.text();
-          let data = {};
-          try {
-            data = JSON.parse(rawText);
-          } catch (_) {
-            data = {};
-          }
-
-          if (response.status === 401) {
-            setStatus(data.message || "Please log in first.", "is-error");
-            return;
-          }
-
-          if (response.ok && data.ok) {
-            setStatus("Email Has Sent", "is-success");
-            emailInput.value = "";
-          } else {
-            setStatus(data.message || "Failed to send auto email.", "is-error");
-          }
-        } catch (_) {
-          setStatus("Unable to reach mailing.php. Check your local PHP server.", "is-error");
-        } finally {
-          sendBtn.disabled = false;
-        }
-      }, true);
-    })();
-  </script>
+  <dialog id="editor" aria-labelledby="dialogTitle">
+    <form id="editForm">
+      <h2 id="dialogTitle"></h2>
+      <div id="fields"></div>
+      <p id="problem" class="is-error" role="alert"></p>
+      <div class="actions">
+        <button class="button" id="save">Save</button>
+        <button type="button" class="button secondary" id="cancel">Cancel</button>
+      </div>
+    </form>
+  </dialog>
 </body>
 </html>

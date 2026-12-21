@@ -3,16 +3,17 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Student Organization Confirmation Member</title>
-  <link rel="stylesheet" href="Confirm.css" />
+  <title>Membership confirmation practice | PhishDefense</title>
+  <link rel="stylesheet" href="../ui.css">
+  <link rel="stylesheet" href="confirm.css" />
 </head>
 <body>
   <main class="confirm-shell">
     <section class="confirm-card">
       <header class="card-header">
-        <span class="badge">CCIS Member Portal</span>
-        <h1>STUDENT ORGANIZATION CONFIRMATION MEMBER</h1>
-        <p>Complete your account confirmation details below to verify your student organization membership.</p>
+        <span class="portal-label">PhishDefense · CCIS awareness exercise</span>
+        <h1>Membership confirmation practice</h1>
+        <p>This is a PhishDefense awareness exercise. Use fictional details only. Submitting saves your practice entry to the prototype database.</p>
       </header>
 
       <form id="confirmForm" action="confirm.php" method="POST" novalidate>
@@ -22,10 +23,12 @@
             type="text"
             id="fullName"
             name="name"
-            placeholder="Enter your full name"
-            autocomplete="name"
+            placeholder="Example Participant"
+            autocomplete="off" maxlength="150" aria-describedby="nameCount nameError"
             required
           />
+          <small id="nameCount">0 / 150</small>
+          <p class="field-error" id="nameError"></p>
         </div>
 
         <div class="field">
@@ -33,41 +36,48 @@
           <input
             type="text"
             id="organization"
-            name="organization"
-            placeholder="e.g., IBITS, GDG on Campus, Org Name"
+            name="organization" maxlength="180" autocomplete="off" aria-describedby="orgCount orgError"
+            placeholder="Example Student Club"
             required
           />
+          <small id="orgCount">0 / 180</small>
+          <p class="field-error" id="orgError"></p>
         </div>
 
         <div class="agreement-box">
           <label class="checkbox-row" for="userAgreement">
-            <input type="checkbox" id="userAgreement" name="agreement" required />
+            <input type="checkbox" id="userAgreement" aria-describedby="agreementError" name="agreement" required />
             <span>
-              <strong>User Agreement:</strong> I confirm that the information I provided is accurate
-              and I agree to participate in this CCIS student organization confirmation record.
+              I agree to save this fictional entry for the awareness exercise.
             </span>
           </label>
+          <p class="field-error" id="agreementError"></p>
         </div>
 
-        <p id="formStatus" class="status-msg" role="status" aria-live="polite"></p>
+        <p id="formStatus" class="status" role="status" aria-live="polite"></p>
 
-        <button type="submit" id="submitBtn" class="btn-submit">Confirm &amp; Create Account</button>
+        <button type="submit" id="submitBtn" class="button">Submit practice entry</button>
       </form>
     </section>
   </main>
 
   <!-- Prototype Disclosure Modal -->
-  <div id="noticeModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="noticeTitle" hidden>
+  <dialog id="noticeModal" aria-labelledby="noticeTitle">
     <div class="modal-card">
       <h2 id="noticeTitle">Prototype Notice</h2>
       <p id="noticeText">
         HELLO WE ARE CCIS STUDENT AND WE CURRENTLY CONDUCTING A PROTOTYPE FOR OUR PROJECT,
         THANKYOU FOR YOUR TIME AND DONT WORRY ALL THE DETAILS YOU INPUT IS PROTECTED.
       </p>
-      <button type="button" id="closeModalBtn" class="btn-modal">Got it</button>
+      <p id="submittedTime"></p>
+      <ul>
+        <li>Check the sender and link destination before opening a link.</li>
+        <li>Verify unexpected membership requests through a known campus channel.</li>
+      </ul>
+      <button type="button" id="closeModalBtn" autofocus class="button">Got it</button>
     </div>
-  </div>
+  </dialog>
 
-  <script src="confirm.js"></script>
+  <script type="module" src="confirm.js"></script>
 </body>
 </html>

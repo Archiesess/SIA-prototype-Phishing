@@ -1,88 +1,22 @@
 <?php
 declare(strict_types=1);
-
-ob_start();
-header('Content-Type: application/json; charset=utf-8');
-
-function respondJson(bool $ok, string $message, int $status = 200, array $extra = []): void {
-    http_response_code($status);
-    while (ob_get_level() > 0) {
-        ob_end_clean();
-    }
-    echo json_encode(array_merge(['ok' => $ok, 'message' => $message], $extra));
-    exit;
-}
-
-if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-    respondJson(false, 'Invalid request method.', 405);
-}
-
-$raw = file_get_contents('php://input');
-$data = json_decode($raw ?: '', true);
-
-$fullName = is_array($data) && isset($data['name'])
-    ? trim((string) $data['name'])
-    : trim((string) ($_POST['name'] ?? ''));
-
-$organization = is_array($data) && isset($data['organization'])
-    ? trim((string) $data['organization'])
-    : trim((string) ($_POST['organization'] ?? ''));
-
-$agreement = is_array($data)
-    ? !empty($data['agreement'])
-    : !empty($_POST['agreement']);
-
-if ($fullName === '' || mb_strlen($fullName) > 150) {
-    respondJson(false, 'Please enter a valid full name.', 422);
-}
-
-if ($organization === '' || mb_strlen($organization) > 180) {
-    respondJson(false, 'Please enter a valid organization.', 422);
-}
-
-if (!$agreement) {
-    respondJson(false, 'You must accept the user agreement.', 422);
-}
-
-// Update these credentials to match your XAMPP MySQL setup
-$dbHost = '127.0.0.1';
-$dbName = 'phishdefense';
-$dbUser = 'root';
-$dbPass = '';
-
-$dsn = "mysql:host={$dbHost};dbname={$dbName};charset=utf8mb4";
-
-try {
-    $pdo = new PDO($dsn, $dbUser, $dbPass, [
-        PDO::ATTR_ERRMODE            => PDO::ERRMODE_EXCEPTION,
-        PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
-    ]);
-
-    // Automatic local date & time (set your timezone if needed)
-    $tz = new DateTimeZone('Asia/Manila');
-    $now = new DateTime('now', $tz);
-    $submittedDate = $now->format('Y-m-d');
-    $submittedTime = $now->format('H:i:s');
-
-    $stmt = $pdo->prepare(
-        'INSERT INTO Respondent (full_name, organization, agreement_accepted, submitted_date, submitted_time)
-         VALUES (:full_name, :organization, :agreement_accepted, :submitted_date, :submitted_time)'
-    );
-
-    $stmt->execute([
-        ':full_name'          => $fullName,
-        ':organization'       => $organization,
-        ':agreement_accepted' => 1,
-        ':submitted_date'     => $submittedDate,
-        ':submitted_time'     => $submittedTime,
-    ]);
-
-    respondJson(true, 'Respondent saved.', 201, [
-        'id'             => (int) $pdo->lastInsertId(),
-        'submitted_date' => $submittedDate,
-        'submitted_time' => $submittedTime,
-        'notice'         => 'HELLO WE ARE CCIS STUDENT AND WE CURRENTLY CONDUCTING A PROTOTYPE FOR OUR PROJECT, THANKYOU FOR YOUR TIME AND DONT WORRY ALL THE DETAILS YOU INPUT IS PROTECTED.',
-    ]);
-} catch (PDOException $e) {
-    respondJson(false, 'Database error: ' . $e->getMessage(), 500);
-}
+require __DIR__ . '/../api/bootstrap.php';
+allow('POST');
+$data = input();
+$name = field($data, 'name', 150);
+$organization = field($data, 'organization', 180);
+if (!filter_var($data['agreement'] ?? false, FILTER_VALIDATE_BOOLEAN)) fail('Please accept the agreement.');
+$id = isset($data['campaign_id']) ? positiveId($data['campaign_id']) : null;
+db()->beginTransaction();
+$metadata = $id ? exercise($id, true) : [];
+$date = new DateTimeImmutable();
+$day = $date->format('Y-m-d');
+$time = $date->format('H:i:s');
+query('INSERT INTO respondent (full_name,organization,agreement_accepted,submitted_date,submitted_time,campaign_id)
+       VALUES (?,?,1,?,?,?)', [$name, $organization, $day, $time, $id]);
+$record = (int) db()->lastInsertId();
+db()->commit();
+respond(['message' => 'Respondent saved.', 'id' => $record, 'submitted_date' => $day,
+    'submitted_time' => $time, 'campaign_id' => $id,
+    'notice' => 'Thank you for participating in this CCIS PhishDefense prototype. This was an awareness exercise. '
+        . ($metadata['title'] ?? 'Review the warning signs below.')] + $metadata, 201);

@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>PhishDefense — Login</title>
+  <link rel="stylesheet" href="../ui.css">
   <link rel="stylesheet" href="login.css" />
 </head>
 <body>
@@ -23,40 +24,47 @@
         </h1>
       </header>
 
-      <p class="subtitle">Enter your account as a PhishDefense Tester or Admin</p>
+      <div class="login-content">
+        <div><h2>Sign in</h2><p class="subtitle">Use your tester or administrator account.</p></div>
 
       <form id="loginForm" action="login.php" method="POST" novalidate>
         <div class="field">
           <label for="email">Email</label>
           <input
             type="email"
-            id="email"
+            id="email" aria-describedby="emailError"
             name="email"
-            placeholder="admin1@PhishDefense.local"
+            placeholder="you@example.com"
             autocomplete="username"
             required
           />
+          <p class="field-error" id="emailError"></p>
         </div>
 
         <div class="field">
           <label for="password">Password</label>
+          <div class="password-control">
           <input
             type="password"
-            id="password"
+            id="password" aria-describedby="passwordError"
             name="password"
             placeholder="Enter your password"
             autocomplete="current-password"
             required
           />
+            <button type="button" class="button secondary" id="togglePassword" aria-controls="password" aria-label="Show password">Show</button>
+          </div>
+          <p class="field-error" id="passwordError"></p>
         </div>
 
-        <p id="statusMessage" class="status-message" role="status" aria-live="polite"></p>
+        <p id="statusMessage" class="status" role="status" aria-live="polite"></p>
 
-        <button type="submit" id="submitBtn" class="btn-signin">Sign In</button>
+        <button type="submit" id="submitBtn" class="button">Sign in</button>
       </form>
+      </div>
     </section>
   </main>
 
-  <script src="login.js"></script>
+  <script type="module" src="login.js"></script>
 </body>
 </html>

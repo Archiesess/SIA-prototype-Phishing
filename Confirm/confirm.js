@@ -6,6 +6,18 @@ const status = document.querySelector("#formStatus");
 const modal = document.querySelector("#noticeModal");
 const notice = document.querySelector("#noticeText");
 const timestamp = document.querySelector("#submittedTime");
+const campaign = new URLSearchParams(location.search).get("campaign");
+const approvedOrganizations = ["IbITS","Microsoft","AWS","GDG","CISCO","AsCII","ARK"];
+form.elements.organization.replaceChildren(...approvedOrganizations.map(code => new Option(code, code)));
+const participantKey = (() => {
+  let key = localStorage.getItem("phishdefense-participant-key");
+  if (!key) { key = crypto.randomUUID(); localStorage.setItem("phishdefense-participant-key", key); }
+  return key;
+})();
+function recordActivity(eventType) {
+  if (!campaign) return;
+  postJSON("../api/activity.php", { campaign_id: Number(campaign), participant_key: participantKey, event_type: eventType }).catch(() => {});
+}
 const fields = [
   { input: form.elements.name, error: "nameError", count: "nameCount", message: "Enter a fictional full name." },
   { input: form.elements.organization, error: "orgError", count: "orgCount", message: "Enter a fictional organization." },
@@ -32,6 +44,10 @@ form.addEventListener("input", event => {
 });
 window.addEventListener("pageshow", updateCounters);
 document.querySelector("#closeModalBtn").addEventListener("click", () => modal.close());
+document.querySelector("#reportExercise").addEventListener("click", () => { recordActivity("reported"); setStatus("Report recorded for this awareness exercise.", "is-success"); });
+document.querySelector("#lessonLink").addEventListener("click", () => recordActivity("clicked"));
+if (campaign) document.querySelector("#lessonLink").href = "lesson.html?campaign=" + encodeURIComponent(campaign);
+submit.addEventListener("click", () => recordActivity("clicked"), { once: true });
 modal.addEventListener("close", () => submit.focus());
 
 function setStatus(message, type = "") {
@@ -53,7 +69,8 @@ form.addEventListener("submit", async event => {
     ...(campaign ? { campaign_id: campaign } : {}),
     name: form.elements.name.value.trim(),
     organization: form.elements.organization.value.trim(),
-    agreement: form.elements.agreement.checked
+    agreement: form.elements.agreement.checked,
+    participant_key: participantKey
   };
   submit.disabled = true;
   submit.dataset.loading = "";
@@ -94,7 +111,6 @@ form.addEventListener("submit", async event => {
 });
 
 
-const campaign = new URLSearchParams(location.search).get("campaign");
 if (campaign !== null) {
   submit.disabled = true;
   submit.dataset.loading = "";
@@ -103,10 +119,11 @@ if (campaign !== null) {
     const { response, data } = await requestJSON("../api/campaign_public.php?id=" + encodeURIComponent(campaign));
     if (!response.ok || !data?.ok) throw new Error();
     document.querySelector("h1").textContent = data.title;
-    form.elements.organization.defaultValue = data.organization;
-    form.elements.organization.value = data.organization;
+    const codes = data.organization.split(",").map(value => value.trim()).filter(code => approvedOrganizations.includes(code));
+    form.elements.organization.replaceChildren(...codes.map(code => new Option(code, code)));
     updateCounters();
     setStatus("");
+    recordActivity("opened_estimated");
     submit.disabled = false;
   } catch {
     setStatus("Exercise unavailable. Reload the page or ask your instructor for an active link.", "is-error");
@@ -114,3 +131,8 @@ if (campaign !== null) {
     delete submit.dataset.loading;
   }
 }
+
+
+
+
+

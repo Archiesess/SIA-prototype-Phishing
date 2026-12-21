@@ -1,35 +1,56 @@
-# PhishDefense
+﻿# PhishDefense local setup
 
-CCIS awareness training with a same-origin PHP dashboard, MariaDB records and disclosed practice exercises. Mailing previews training content and copies exercise links. Participants should use fictional practice details. Both admin and tester accounts can manage the shared workspace.
+PhishDefense is a disclosed awareness-training prototype. Use fictional exercise details. The system records submissions and anonymous exercise events; it never asks participants for passwords.
 
-## XAMPP setup
+## Requirements
 
-1. Place this directory in `C:\xampp\htdocs\PhishDefense`. Start Apache and MySQL in XAMPP. Use PHP 8 with PDO MySQL and mbstring, and MariaDB 10.6 or newer.
-2. Back up any existing database. Import [database/schema.sql](database/schema.sql) through phpMyAdmin. It creates and selects `phishdefense`, creates missing tables and adds a nullable campaign reference to existing lowercase `respondent` rows. Keep `respondent.sql` as a historical reference. For an existing custom user table, first check that `id` is an unsigned INT primary key, email is unique, and `password_hash` holds 255 characters.
-3. Copy `config/config.example.php` to `config/config.local.php`. Set the PDO DSN, database user, password and browser-facing base URL. The default URL is `http://localhost/PhishDefense`. For shared links use a reachable HTTPS URL with the exact application path. Keep the local file private. The mail settings array is reserved for future use.
-4. From PowerShell in the project directory, create the first admin using a secure prompt. The CLI accepts the password through standard input and stores a bcrypt hash. Use 12–72 bytes.
+- Windows with XAMPP installed at `C:\xampp` (or adjust the paths below)
+- Apache and MySQL from XAMPP
+- PHP 8 with PDO MySQL and mbstring
+- MariaDB 10.6 or newer
 
-```powershell
-$credential = Get-Credential -UserName 'instructor@example.org' -Message 'Choose the first admin password'
-$credential.GetNetworkCredential().Password | & C:\xampp\php\php.exe database/seed.php $credential.UserName 'CCIS Instructor'
-Remove-Variable credential
-```
+## Install locally
 
-On Linux, run the following in Bash with PHP on PATH.
+1. Put the project at `C:\xampp\htdocs\PhishDefense`. Confirm that `C:\xampp\htdocs\PhishDefense\README.md` exists.
+2. Open XAMPP Control Panel and start **Apache** and **MySQL**.
+3. Open `http://localhost/phpmyadmin`. If this is an existing database, export a backup first.
+4. In phpMyAdmin, select **Import** and import `C:\xampp\htdocs\PhishDefense\database\schema.sql`. This creates the `phishdefense` database, tables, activity-event structure, and the seven approved organizations.
+5. Copy `config\config.example.php` to `config\config.local.php`. Edit `config.local.php` to match your local MySQL connection. Mind the port number as mySQL's default port is 3306. Use the port shown by phpMyAdmin; for example:
 
-```bash
-read -rs -p 'Admin password: ' training_password
-printf '%s\n' "$training_password" | php database/seed.php instructor@example.org 'CCIS Instructor'
-unset training_password
-```
+   ```php
+   'dsn' => 'mysql:host=127.0.0.1;port=3306;dbname=phishdefense;charset=utf8mb4',
+   'user' => 'root',
+   'password' => 'YOUR_MYSQL_PASSWORD',
+   'base_url' => 'http://localhost/PhishDefense',
+   ```
 
-5. Open [Sign in](http://localhost/PhishDefense/login/login.html) through Apache. Keep the same host and port throughout. Production servers should restrict HTTP access to configuration, SQL dumps and database scripts. The application uses PHP session cookies. Authenticated writes require the `X-Training: 1` header supplied by `request.js`.
+   Keep this file private. The MySQL password is separate from the PhishDefense admin password.
+6. In PowerShell, create the first admin account. Run these lines separately:
 
-## Verify the workflow
+   ```powershell
+   Set-Location C:\xampp\htdocs\PhishDefense
+   $credential = Get-Credential -UserName 'instructor@example.org' -Message 'Choose the admin password'
+   $credential.GetNetworkCredential().Password | & C:\xampp\php\php.exe .\database\seed.php $credential.UserName 'CCIS Instructor'
+   Remove-Variable credential
+   ```
 
-- Visit `Mailing/mailing.html` signed out. Check the sign-in notice, log in and verify the account email.
-- Add a template with one warning sign per line, a fictional participant and a campaign linked to that template. Edit each, reload and verify persistence. Set the campaign to active.
-- Select the campaign and participant in Mailing. Open the exercise, verify its title and organization, submit fictional details and dismiss the educational notice with Escape.
-- Return to Overview. Refresh or allow 30 seconds for polling. Filter by campaign and organization, export CSV and compare the matching records. Times use Asia/Manila.
-- Archive the campaign and verify its link is unavailable. Test deletion with disposable records. Deleting a campaign unassigns its submissions. Deleting a template clears campaign references.
-- Sign out and revisit the dashboard to verify the session guard.
+   Use an admin password between 12 and 72 bytes. A successful run prints `Admin created.`
+7. In phpMyAdmin, import `C:\xampp\htdocs\PhishDefense\database\seed.sql`. This adds clearly fictional demo templates, members, campaigns, submissions, and activity records for the seven approved organizations. Import it after creating the admin because sample campaigns reference that account.
+8. Open `http://localhost/PhishDefense/login/login.html` and sign in with the admin email and password.
+
+## Optional SMTP setup
+
+Email sending is disabled until SMTP is configured. In the `mail` array of `config.local.php`, set the SMTP host, port, encryption (`tls` or `ssl`), username, password or app password, sender email, and sender name. Use credentials from your mail provider; do not put them in `config.example.php` or share them.
+
+Mailing can send a disclosed exercise email to an individual roster member, a custom address only when it matches a Members record, or all roster members in the selected organization. Organization-wide sending asks for confirmation first. Messages are clearly labeled as training exercises.
+
+## Local workflow
+
+- In **Members**, add participants using one of the approved organizations: IbITS, Microsoft, AWS, GDG, CISCO, AsCII, or ARK.
+- In **Templates**, create a disclosed practice message and warning signs.
+- In **Campaigns**, choose one or more approved organization codes, link a template, and set the campaign to **Active**.
+- In **Mailing**, choose the campaign and recipient type. Use the exercise link or, after SMTP setup, send the disclosed practice email.
+- Submit only fictional details in the exercise. The Overview shows submission and activity records; email opens are estimates.
+- Archive a campaign to make its exercise link unavailable. Sign out and confirm that protected dashboard pages require login.
+
+`schema.sql` must be imported before `seed.sql`. The sample seed is intended for local demonstration and removes the project’s prior fixed demo IDs and records with unapproved organizations.

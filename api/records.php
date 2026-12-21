@@ -36,7 +36,16 @@ function records(string $table): void {
             respond(['message' => 'Record deleted.']);
         }
     }
-    $values = ['organization' => field($data, 'organization', 180)];
+    $organization = field($data, 'organization', 180);
+    $allowedOrganizations = ['IbITS','Microsoft','AWS','GDG','CISCO','AsCII','ARK'];
+    if ($table === 'campaigns') {
+        $organizations = array_values(array_unique(array_map('trim', explode(',', $organization))));
+        if (!$organizations || array_diff($organizations, $allowedOrganizations)) fail('Choose only an approved organization.');
+        $organization = implode(', ', $organizations);
+    } elseif (!in_array($organization, $allowedOrganizations, true)) {
+        fail('Choose one of the approved organizations.');
+    }
+    $values = ['organization' => $organization];
     if ($table === 'campaigns') {
         $values['title'] = field($data, 'title', 150);
         $values['scenario_type'] = field($data, 'scenario_type', 100);
@@ -71,3 +80,6 @@ function records(string $table): void {
     }
     respond(['id' => $id, 'message' => 'Record saved.'], $method === 'POST' ? 201 : 200);
 }
+
+
+

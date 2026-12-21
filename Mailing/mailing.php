@@ -1,120 +1,71 @@
 <?php
 declare(strict_types=1);
-
-session_start();
-ob_start();
-
-use PHPMailer\PHPMailer\PHPMailer;
-use PHPMailer\PHPMailer\Exception;
-
-function respondMail(bool $ok, string $message, int $status = 200, array $extra = []): void {
-    http_response_code($status);
-    while (ob_get_level() > 0) {
-        ob_end_clean();
+require __DIR__ . '/../api/bootstrap.php';
+allow('POST');
+instructor();
+$data = input();
+$campaignId = positiveId($data['campaign_id'] ?? null);
+$templateId = isset($data['template_id']) && $data['template_id'] !== '' ? positiveId($data['template_id']) : null;
+$type = $data['recipient_type'] ?? '';
+if ($type === 'organization') {
+    $organization = field($data, 'organization', 180);
+    $recipients = query('SELECT id,email,full_name FROM members WHERE organization=? ORDER BY id', [$organization])->fetchAll();
+} else {
+    $memberId = positiveId($data['member_id'] ?? null);
+    $recipients = query('SELECT id,email,full_name FROM members WHERE id=?', [$memberId])->fetchAll();
+}
+if (!$recipients) fail('No eligible roster members were found.', 422);
+$campaign = query("SELECT c.id,c.title,c.organization,t.subject,t.body_preview
+    FROM campaigns c LEFT JOIN templates t ON t.id=COALESCE(?,c.template_id)
+    WHERE c.id=? AND c.status='active'", [$templateId, $campaignId])->fetch();
+if (!$campaign) fail('Choose an active campaign.', 422);
+$config = settings()['mail'] ?? [];
+foreach (['host','username','password','from_email'] as $required) {
+    if (!is_string($config[$required] ?? null) || trim($config[$required]) === '') fail('SMTP is not configured in config.local.php.', 503);
+}
+$src = __DIR__ . '/PHPMailer-master/src';
+foreach (['Exception.php','PHPMailer.php','SMTP.php'] as $file) {
+    if (!is_file($src . '/' . $file)) fail('PHPMailer is unavailable.', 500);
+    require_once $src . '/' . $file;
+}
+$mail = new \PHPMailer\PHPMailer\PHPMailer(true);
+$mail->isSMTP();
+$mail->Host = $config['host'];
+$mail->SMTPAuth = true;
+$mail->Username = $config['username'];
+$mail->Password = $config['password'];
+$mail->Port = (int) ($config['port'] ?? 587);
+$mail->SMTPSecure = strtolower((string) ($config['encryption'] ?? 'tls')) === 'ssl'
+    ? \PHPMailer\PHPMailer\PHPMailer::ENCRYPTION_SMTPS
+    : \PHPMailer\PHPMailer\PHPMailer::ENCRYPTION_STARTTLS;
+$mail->CharSet = 'UTF-8';
+$mail->setFrom($config['from_email'], (string) ($config['from_name'] ?? 'PhishDefense Training'));
+$mail->isHTML(true);
+$baseUrl = rtrim((string) settings()['base_url'], '/');
+$url = $baseUrl . '/Confirm/confirm.html?campaign=' . $campaignId;
+$sent = 0;
+$failures = 0;
+foreach ($recipients as $recipient) {
+    $safeName = htmlspecialchars($recipient['full_name'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+    $safeOrg = htmlspecialchars($campaign['organization'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+    $safeBody = nl2br(htmlspecialchars((string) ($campaign['body_preview'] ?: 'Review this practice message and identify warning signs.'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'));
+    $safeUrl = htmlspecialchars($url, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+    $mail->clearAddresses();
+    $mail->addAddress($recipient['email'], $recipient['full_name']);
+    $mail->Subject = '[Training exercise] ' . ($campaign['subject'] ?: $campaign['title']);
+    $mail->Body = '<div style="font-family:Arial,sans-serif;line-height:1.6">'
+        . '<p style="padding:12px;background:#f7eae7;border-left:4px solid #7c1917"><strong>PhishDefense awareness training exercise.</strong> This is a disclosed practice message. Use fictional details only; never enter a password.</p>'
+        . '<p>Hello ' . $safeName . ',</p><p>' . $safeBody . '</p><p><a href="' . $safeUrl . '">Open the disclosed practice exercise</a></p>'
+        . '<p>Organization: ' . $safeOrg . '</p><p>PhishDefense training</p></div>';
+    $mail->AltBody = "PHISHDEFENSE AWARENESS TRAINING EXERCISE\nThis is a disclosed practice message. Use fictional details only; never enter a password.\n\nHello {$recipient['full_name']},\n\n{$campaign['body_preview']}\n\n{$url}";
+    try {
+        $mail->send();
+        $actor = hash('sha256', 'member:' . $recipient['id']);
+        query("INSERT IGNORE INTO activity_events (campaign_id,participant_key,event_type) VALUES (?,?, 'sent')", [$campaignId, $actor]);
+        $sent++;
+    } catch (\PHPMailer\PHPMailer\Exception $error) {
+        error_log('Training email send failed.');
+        $failures++;
     }
-
-    header('Content-Type: application/json; charset=utf-8');
-    echo json_encode(array_merge(['ok' => $ok, 'message' => $message], $extra));
-    exit;
 }
-
-if (empty($_SESSION['user_id'])) {
-    respondMail(false, 'Please log in first.', 401, ['redirect' => '../Login/login.html']);
-}
-
-if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-    respondMail(false, 'Invalid request method.', 405);
-}
-
-$raw = file_get_contents('php://input');
-$data = json_decode($raw ?: '', true);
-
-$toEmail = is_array($data) && isset($data['email'])
-    ? trim((string) $data['email'])
-    : trim((string) ($_POST['email'] ?? ''));
-
-$orgName = is_array($data) && isset($data['organization'])
-    ? trim((string) $data['organization'])
-    : 'College of Computer and Information Sciences';
-
-if (!filter_var($toEmail, FILTER_VALIDATE_EMAIL)) {
-    respondMail(false, 'Please enter a valid email address.', 422);
-}
-
-$phpmailerCandidates = [
-    __DIR__ . '/PHPMailer-master/src',
-    __DIR__ . '/PHPMailer/src',
-    __DIR__ . '/../PHPMailer-master/src',
-    __DIR__ . '/../PHPMailer/src',
-];
-
-$phpmailerDir = null;
-foreach ($phpmailerCandidates as $candidate) {
-    if (is_file($candidate . '/PHPMailer.php')) {
-        $phpmailerDir = $candidate;
-        break;
-    }
-}
-
-if ($phpmailerDir === null) {
-    respondMail(false, 'PHPMailer files not found in Mailing folder.', 500);
-}
-
-require_once $phpmailerDir . '/Exception.php';
-require_once $phpmailerDir . '/PHPMailer.php';
-require_once $phpmailerDir . '/SMTP.php';
-
-$confirmUrl = 'http://localhost/PhishDefense/Confirm/confirm.html';
-
-$safeOrg = htmlspecialchars($orgName, ENT_QUOTES, 'UTF-8');
-$safeUrl = htmlspecialchars($confirmUrl, ENT_QUOTES, 'UTF-8');
-
-$senderEmail = 'Haroldgorospe100@gmail.com';
-$appPassword = str_replace(' ', '', 'zamc vqfx hdcd fwew');
-
-$mail = new PHPMailer(true);
-
-try {
-    $mail->isSMTP();
-    $mail->Host       = 'smtp.gmail.com';
-    $mail->SMTPAuth   = true;
-    $mail->Username   = $senderEmail;
-    $mail->Password   = $appPassword;
-    $mail->SMTPSecure = PHPMailer::ENCRYPTION_STARTTLS;
-    $mail->Port       = 587;
-
-    $mail->CharSet = 'UTF-8';
-    $mail->setFrom($senderEmail, "{$orgName} Office");
-    $mail->addAddress($toEmail);
-
-    $mail->isHTML(true);
-    $mail->Subject = 'Organization Membership Confirmation & Survey';
-    $mail->Body    = "
-        <div style='font-family:Arial,sans-serif;line-height:1.6;color:#1f2937;'>
-            <p>Good day,</p>
-            <p>
-                The <strong>{$safeOrg}</strong> would like to confirm whether you belong to a
-                student organization for an upcoming member survey and record update.
-            </p>
-            <p>
-                Please complete the short confirmation form using the link below:
-            </p>
-            <p style='margin:16px 0;'>
-                <a href='{$safeUrl}' style='background:#7c1917;color:#ffffff;padding:10px 16px;text-decoration:none;border-radius:6px;display:inline-block;'>
-                    Confirm Membership
-                </a>
-            </p>
-            <p style='font-size:13px;color:#4b5563;'>Or open this link: {$safeUrl}</p>
-            <p style='margin-top:18px;'>Thank you,<br />{$safeOrg}</p>
-        </div>
-    ";
-    $mail->AltBody = "Good day,\n\nThe {$orgName} would like to confirm whether you belong to a student organization for an upcoming member survey and record update.\n\nConfirm here: {$confirmUrl}\n\nThank you,\n{$orgName}";
-
-    $mail->send();
-    respondMail(true, 'Email Has Sent', 200, [
-        'status'    => 'Email Has Sent',
-        'recipient' => $toEmail,
-    ]);
-} catch (Exception $e) {
-    respondMail(false, 'Failed to send email: ' . $mail->ErrorInfo, 500);
-}
+respond(['message' => $failures ? "Sent {$sent}; {$failures} failed." : "Disclosed practice email sent to {$sent} recipient(s).", 'sent_count' => $sent, 'failed_count' => $failures], $failures ? 207 : 200);

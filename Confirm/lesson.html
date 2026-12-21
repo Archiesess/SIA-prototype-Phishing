@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Awareness lesson | PhishDefense</title>
+  <link rel="stylesheet" href="../ui.css">
+  <link rel="stylesheet" href="confirm.css">
+  <script type="module" src="lesson.js"></script>
+</head>
+<body>
+  <main class="confirm-shell">
+    <section class="confirm-card">
+      <header class="card-header">
+        <span class="portal-label">PhishDefense · CCIS awareness exercise</span>
+        <h1>Spot the warning signs</h1>
+        <p>Use these checks when you receive an unexpected message.</p>
+      </header>
+      <div id="lessonContent" class="lesson-content">
+        <ol>
+          <li>Check the sender address and whether it matches the organization.</li>
+          <li>Pause when a message pressures you to act immediately.</li>
+          <li>Inspect a link destination before opening it.</li>
+          <li>Verify requests through a known, trusted channel.</li>
+          <li>Report suspicious messages using your organization’s approved process.</li>
+        </ol>
+        <p>Only fictional practice information belongs in this exercise. Passwords and typed credentials are never collected.</p>
+        <button id="completeLesson" class="button" type="button">Complete lesson</button>
+        <button id="reportExercise" class="button secondary" type="button">Report this exercise</button>
+        <p id="lessonStatus" class="status" role="status"></p>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

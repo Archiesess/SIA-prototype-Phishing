@@ -1,6 +1,9 @@
 CREATE DATABASE IF NOT EXISTS phishdefense CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 USE phishdefense;
 
+CREATE TABLE IF NOT EXISTS organizations (code VARCHAR(16) PRIMARY KEY, full_name VARCHAR(180) NOT NULL UNIQUE) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+INSERT IGNORE INTO organizations (code,full_name) VALUES ('IbITS','Institute of Bachelors in Information Technology Studies'),('Microsoft','PUP Microsoft Student Community'),('AWS','Amazon Web Services Cloud Club – PUP'),('GDG','Google Developer Groups on Campus – PUP'),('CISCO','Cisco NetConnect PUP – Manila'),('AsCII','Association of Students for Computer Intelligence Integration'),('ARK','AcademiTech Research and Knowledge');
+
 CREATE TABLE IF NOT EXISTS `user` (
  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
  email VARCHAR(254) NOT NULL UNIQUE,
@@ -69,3 +72,18 @@ SET @add_fk = IF(EXISTS(
 PREPARE add_fk FROM @add_fk;
 EXECUTE add_fk;
 DEALLOCATE PREPARE add_fk;
+
+CREATE TABLE IF NOT EXISTS activity_events (
+ id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+ campaign_id INT UNSIGNED NOT NULL,
+ participant_key CHAR(64) NOT NULL,
+ event_type ENUM('sent','opened_estimated','clicked','submitted','reported','lesson_completed') NOT NULL,
+ occurred_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+ UNIQUE KEY uq_activity_once (campaign_id,participant_key,event_type),
+ KEY idx_activity_campaign_type_time (campaign_id,event_type,occurred_at),
+ CONSTRAINT fk_activity_campaign FOREIGN KEY (campaign_id) REFERENCES campaigns(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+
+
+

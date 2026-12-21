@@ -28,21 +28,27 @@
     <div class="main-area">
       <header class="topbar">
         <button id="menu" class="button secondary" type="button" aria-controls="sidebar" aria-expanded="false">Menu</button>
-        <span>CCIS · Awareness training</span>
-        <button class="button secondary" id="refresh">Refresh</button>
+        <h1 id="sectionTitle" tabindex="-1">Mailing</h1>
       </header>
       <main class="content">
-        <header class="page-head">
-          <h1 id="sectionTitle" tabindex="-1">Mailing</h1>
-        </header>
         <p id="toast" class="status" role="status"></p>
 
         <section id="overview" data-view hidden>
           <div class="stats-grid" id="stats"></div>
           <div class="grid-two">
-            <article class="panel"><h2>By organization</h2><div id="orgBars"></div></article>
-            <article class="panel"><h2>By campaign</h2><div id="campaignBars"></div></article>
+            <article class="panel"><h2>Exercise funnel</h2><p class="analytics-note">Delivery, open, and click tracking are not configured.</p><div id="funnel"></div></article>
+            <article class="panel"><h2>Campaign click and report rates</h2><p class="analytics-note">Rates will appear when click and report events are tracked.</p><div class="analytics-empty">No tracked campaign events yet.</div></article>
           </div>
+          <div class="grid-two">
+            <article class="panel"><h2>Submissions by organization</h2><div id="orgBars"></div></article>
+            <article class="panel"><h2>Template performance</h2><div id="templateTable"></div></article>
+          </div>
+          <div class="stats-grid analytics-small">
+            <article class="stat-card"><div class="stat-label">Median time to first click</div><div class="stat-value">Not tracked</div></article>
+            <article class="stat-card"><div class="stat-label">Median time to first report</div><div class="stat-value">Not tracked</div></article>
+            <article class="stat-card"><div class="stat-label">Training completion</div><div class="stat-value" id="lessonCompletedCount">0</div><p class="analytics-note">Completed lessons recorded for campaign participants.</p></article>
+          </div>
+          <article class="panel"><h2>Recent exercise activity</h2><div id="activityResults"></div></article>
           <article class="panel">
             <h2>Recent submissions</h2>
             <form class="filters" id="filters">
@@ -58,23 +64,33 @@
         <section id="mailing" data-view hidden>
           <div class="grid-two">
             <article class="panel">
-              <h2>Exercise preview</h2>
-              <label class="field">Campaign<select id="scenario"></select></label>
+              <h2>Mail Details</h2>
+              <label class="field">Campaign / Title<select id="scenario"></select></label>
               <label class="field">Preview template<select id="template"></select></label>
-              <label class="field">Participant<select id="participant"></select></label>
+                            <label class="field">Participant type<select id="participantType"><option value="individual">Individual</option><option value="organization">Organization</option><option value="custom">Custom</option></select></label>
+              <label class="field" id="individualRecipientField">Participant Gmail address<input type="email" id="individualEmail" autocomplete="email" placeholder="name@gmail.com"></label>
+              <label class="field" id="organizationRecipientField" hidden>Organization<select id="participantOrg"></select></label>
+              <label class="field" id="customRecipientField" hidden>Custom email address<input type="email" id="customEmail" autocomplete="email" placeholder="name@example.org"></label>
               <p id="linkStatus"></p>
               <button class="button" id="copy">Copy exercise link</button>
-              <a href="#campaigns">Manage campaigns</a>
+              <button class="button" id="sendEmail" type="button" disabled>Send disclosed practice email</button>
+              <a class="preview-manage-link" href="#campaigns">Manage Campaigns</a>
             </article>
             <article class="panel email-preview">
-              <h2>Training email preview</h2>
+              <h2>Email Preview</h2>
               <p id="recipient"></p><h3 id="subject"></h3><p id="body"></p>
               <ul id="flags"></ul>
               <a id="practice" target="_blank" rel="noopener">Open disclosed exercise</a>
             </article>
           </div>
         </section>
-        <section id="campaigns" data-view hidden></section>
+                <section id="campaigns" data-view hidden>
+          <div class="filters campaign-filters" id="campaignControls">
+            <label class="field">Search campaigns<input type="search" id="campaignSearch" placeholder="Title, organization, scenario"></label>
+            <label class="field">Status<select id="campaignStatusFilter"><option value="">All statuses</option><option value="draft">Draft</option><option value="active">Active</option><option value="archived">Archived</option></select></label>
+            <button type="button" class="button secondary" id="campaignExport">Export to CSV</button>
+          </div>
+        </section>
         <section id="templates" data-view hidden></section>
         <section id="members" data-view hidden>
           <div class="filters">
@@ -98,3 +114,19 @@
   </dialog>
 </body>
 </html>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

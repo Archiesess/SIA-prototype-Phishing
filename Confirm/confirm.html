@@ -13,7 +13,7 @@
       <header class="card-header">
         <span class="portal-label">PhishDefense · CCIS awareness exercise</span>
         <h1>Membership confirmation practice</h1>
-        <p>This is a PhishDefense awareness exercise. Use fictional details only. Submitting saves your practice entry to the prototype database.</p>
+        <p>This is a PhishDefense awareness exercise. Use fictional details only. Submitting saves your practice entry. Anonymous exercise activity (open, click, report, and lesson completion) is recorded for group-level training analytics.</p>
       </header>
 
       <form id="confirmForm" action="confirm.php" method="POST" novalidate>
@@ -33,14 +33,7 @@
 
         <div class="field">
           <label for="organization">Organization</label>
-          <input
-            type="text"
-            id="organization"
-            name="organization" maxlength="180" autocomplete="off" aria-describedby="orgCount orgError"
-            placeholder="Example Student Club"
-            required
-          />
-          <small id="orgCount">0 / 180</small>
+          <select id="organization" name="organization" required></select>
           <p class="field-error" id="orgError"></p>
         </div>
 
@@ -74,6 +67,8 @@
         <li>Check the sender and link destination before opening a link.</li>
         <li>Verify unexpected membership requests through a known campus channel.</li>
       </ul>
+      <a id="lessonLink" class="button" href="lesson.html">Continue to the short lesson</a>
+      <button type="button" id="reportExercise" class="button secondary">Report this exercise</button>
       <button type="button" id="closeModalBtn" autofocus class="button">Got it</button>
     </div>
   </dialog>
@@ -81,3 +76,5 @@
   <script type="module" src="confirm.js"></script>
 </body>
 </html>
+
+

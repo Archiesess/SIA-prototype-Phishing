@@ -17,3 +17,6 @@ body { display: grid; place-items: center; padding: clamp(1rem, 5vw, 3rem); }
 #submittedTime { color: var(--muted); font-size: var(--text-small); }
 #submittedTime:empty { display: none; }
 @keyframes enter { from { opacity: 0; transform: translateY(.5rem); } }
+.lesson-content { display: grid; gap: var(--space-2); padding: clamp(1.25rem, 5vw, 2.5rem); }
+.lesson-content ol { display: grid; gap: .75rem; padding-left: 1.5rem; }
+.lesson-content .button { justify-self: start; }

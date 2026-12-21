@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PhishDefense — Login</title>
+  <link rel="stylesheet" href="login.css" />
+</head>
+<body>
+  <main class="page-wrap">
+    <section class="login-card" aria-labelledby="brandTitle">
+      <header class="brand-header">
+        <div class="brand-icon" aria-hidden="true">
+          <svg viewBox="0 0 36 32" width="34" height="30" fill="none">
+            <rect x="2" y="9" width="32" height="21" rx="3.5" fill="#7c1917" />
+            <path d="M3.5 11.5L18 21.5L32.5 11.5" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+            <path d="M18 1.5V11.5" stroke="#4d0e0d" stroke-width="2.2" stroke-linecap="round" />
+            <path d="M18 11.5C18 14.5 15.2 15.8 14 14" stroke="#4d0e0d" stroke-width="2.2" stroke-linecap="round" />
+          </svg>
+        </div>
+        <h1 id="brandTitle" class="brand-title">
+          <span class="brand-accent">PhishDefense</span> Campaign Orchestrator
+        </h1>
+      </header>
+
+      <p class="subtitle">Enter your account as a PhishDefense Tester or Admin</p>
+
+      <form id="loginForm" action="login.php" method="POST" novalidate>
+        <div class="field">
+          <label for="email">Email</label>
+          <input
+            type="email"
+            id="email"
+            name="email"
+            placeholder="admin1@PhishDefense.local"
+            autocomplete="username"
+            required
+          />
+        </div>
+
+        <div class="field">
+          <label for="password">Password</label>
+          <input
+            type="password"
+            id="password"
+            name="password"
+            placeholder="Enter your password"
+            autocomplete="current-password"
+            required
+          />
+        </div>
+
+        <p id="statusMessage" class="status-message" role="status" aria-live="polite"></p>
+
+        <button type="submit" id="submitBtn" class="btn-signin">Sign In</button>
+      </form>
+    </section>
+  </main>
+
+  <script src="login.js"></script>
+</body>
+</html>

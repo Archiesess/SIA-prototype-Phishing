@@ -1,0 +1,63 @@
+const form = document.getElementById("autoEmailForm");
+const emailInput = document.getElementById("targetEmail");
+const orgInput = document.getElementById("orgName");
+const statusMsg = document.getElementById("mailStatus");
+const sendBtn = document.getElementById("sendBtn");
+
+function setStatus(message, type = "") {
+  statusMsg.textContent = message;
+  statusMsg.className = "status-msg";
+  if (type) {
+    statusMsg.classList.add(type);
+  }
+}
+
+form.addEventListener("submit", async (event) => {
+  event.preventDefault();
+
+  const email = emailInput.value.trim();
+  const organization = orgInput.value.trim() || "College of Computer and Information Sciences";
+
+  if (!email) {
+    setStatus("Please enter an email address.", "is-error");
+    emailInput.focus();
+    return;
+  }
+
+  sendBtn.disabled = true;
+  setStatus("Sending auto email with bait.html link...");
+
+  try {
+    const response = await fetch(form.getAttribute("action") || "mailing.php", {
+      method: "POST",
+      credentials: "same-origin",
+      headers: {
+        "Content-Type": "application/json",
+        "Accept": "application/json"
+      },
+      body: JSON.stringify({
+        email,
+        organization,
+        baitFile: "bait.html"
+      })
+    });
+
+    const data = await response.json().catch(() => ({}));
+
+    if (response.status === 401) {
+      setStatus(data.message || "Please log in first.", "is-error");
+      return;
+    }
+
+    if (response.ok && data.ok) {
+      setStatus("Email Has Sent", "is-success");
+      emailInput.value = "";
+    } else {
+      setStatus(data.message || "Failed to send auto email.", "is-error");
+    }
+  } catch (err) {
+    setStatus("Unable to reach mailing.php. Check your local PHP server.", "is-error");
+  } finally {
+    sendBtn.disabled = false;
+  }
+});
